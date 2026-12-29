@@ -1,109 +1,79 @@
-<div align="center">
+# ReadHub
 
-# 📐 Ask Umni
+> Search it. Borrow it. Review it. And if you can't decide, ask the AI librarian.
 
-**Maths makes sense, one step at a time.**
+ReadHub is a full-stack online library built with **React**, **Spring Boot**, **MySQL**, **Keycloak** and the **DeepSeek API**.
 
-Ask a question, draw a problem, keep your notes safe.
+It started from the project in Chad Darby's (luv2code) course *Full Stack: React and Spring Boot*. Course material terms are in [LICENSE](LICENSE).
 
-![Java](https://img.shields.io/badge/Java-17+-orange)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5-6DB33F)
-![Spring AI](https://img.shields.io/badge/Spring_AI-1.1-6DB33F)
-![React](https://img.shields.io/badge/React-18-61DAFB)
-![MongoDB](https://img.shields.io/badge/MongoDB-47A248)
-![MySQL](https://img.shields.io/badge/MySQL-4479A1)
+---
 
-</div>
+## What you can do
 
-## ✨ Features
+**As a reader**
+- Search books, check them out, return them and write reviews
+- Chat with the AI Librarian for recommendations from the catalog *(added)*
+- Get an AI summary of a book or of its reviews *(added)*
+- Save books to a wishlist *(added)*
+- See a warning when a loan is due soon or overdue *(added)*
 
-| Feature | What it does |
-|---|---|
-| 🔐 Secure login | Signup and login with JWT and BCrypt password hashing |
-| 💬 AI maths chat | Step-by-step answers with saved chat history |
-| ✏️ Draw and solve | Draw a problem and get a written solution |
-| 📂 Encrypted notes | Upload, download and delete files, stored with AES-GCM encryption |
-| 🧮 Clean maths | Equations rendered with KaTeX |
+**As an admin**
+- Manage books and answer reader messages
+- View issued books and the most popular titles on a dashboard *(added)*
 
-## 🏗️ Architecture
+---
 
-```mermaid
-flowchart LR
-    UI[React app :5173] --> GW[API Gateway :8080]
-    GW --> CORE[Core service :8082]
-    GW --> NOTE[Note service :8083]
-    CORE --> MDB[(MongoDB)]
-    CORE --> AI[DeepSeek API]
-    NOTE --> SQL[(MySQL)]
-    NOTE --> FILES[Encrypted local files]
-    EUREKA[Eureka registry :8761] -.- GW
-    EUREKA -.- CORE
-    EUREKA -.- NOTE
+## Project layout
+
+```
+ReadHub/
+├── react-library/        frontend (React, TypeScript, Vite)
+├── spring-boot-library/  REST API (Spring Security, JPA)
+└── sql-scripts/          tables and sample books
 ```
 
-## 🛠️ Tech stack
+---
 
-- **Frontend:** React, Vite, Axios, React Markdown, KaTeX
-- **Backend:** Spring Boot, Spring Security, Spring AI
-- **Microservices:** Eureka, Spring Cloud Gateway
-- **Data:** MongoDB, MySQL
-- **AI:** DeepSeek
+## Setup
 
-## 🚀 Run locally
+Requirements: JDK 21+, Node 22.12+, Docker.
 
-You need JDK 17+, Node.js, MongoDB, MySQL and a DeepSeek API key. Commands below are for Windows.
+<details>
+<summary><b>1. Database and login server</b></summary>
 
-**1. Create `umni-backend/src/main/resources/application-local.properties`**
-
-```properties
-MONGODB_URI=mongodb://localhost:27017/umni
-JWT_SECRET=use-a-long-random-secret-of-32-plus-characters
-DEEPSEEK_API_KEY=your-key
-# not used by the app screens, but needed at startup
-OPENAI_API_KEY=dummy
-AWS_ACCESS_KEY=dummy
-AWS_SECRET_KEY=dummy
-AWS_S3_BUCKET=dummy
+```bash
+docker run -d -e MYSQL_ROOT_PASSWORD=secret -e MYSQL_DATABASE=reactlibrarydatabase --name librarydb -p 3307:3306 mysql:8.0
+docker run -d --name keycloak -p 127.0.0.1:8081:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:26.3.2 start-dev
 ```
 
-**2. Create `note-service/src/main/resources/application-local.properties`**
+Run `sql-scripts/` in this order: tables script 1, book scripts 2 to 5, then `ReadHub-Wishlist.sql`.
 
-```properties
-MYSQL_URL=jdbc:mysql://localhost:3306/umni_notes?createDatabaseIfNotExist=true
-MYSQL_USERNAME=root
-MYSQL_PASSWORD=your-password
-JWT_SECRET=same-secret-as-above
-notes.encryption.key=another-long-secret
+In Keycloak create realm `LibraryKeycloak`, public client `public-client` (redirect URI `http://localhost:5173/*`, web origin `http://localhost:5173`) and realm role `admin`.
+
+These passwords are for local development only.
+</details>
+
+<details>
+<summary><b>2. Backend</b></summary>
+
+Set the `DEEPSEEK_API_KEY` environment variable, then:
+
+```bash
+cd spring-boot-library
+./mvnw spring-boot:run -Djava.version=21
+```
+</details>
+
+<details>
+<summary><b>3. Frontend</b></summary>
+
+Create `react-library/.env` containing `VITE_API_BASE_URL=http://localhost:8080/api`, then:
+
+```bash
+cd react-library
+npm install
+npm run dev
 ```
 
-**3. Start each service in its own terminal, in this order**
-
-| Folder | Command |
-|---|---|
-| `service-registry` | `mvnw.cmd spring-boot:run` |
-| `umni-backend` | `..\note-service\mvnw.cmd spring-boot:run` |
-| `note-service` | `mvnw.cmd spring-boot:run` |
-| `api-gateway` | `mvnw.cmd spring-boot:run` |
-| `umni-frontend` | `npm install` then `npm run dev` |
-
-Open **http://localhost:5173**.
-
-## 🔒 Security notes
-
-- Secrets stay in local property files that Git ignores.
-- Users can access only their own notes.
-- Notes are encrypted on disk. The server holds the key, so this is not end-to-end encryption.
-
-## ⚠️ Limitations
-
-- AI answers can be wrong, especially with unclear handwriting.
-- Files are stored on one machine, with no backup.
-- The Docker setup has not been updated for these changes.
-
-## 🔮 Future scope
-
-Cloud file storage, saved drawing history and online deployment.
-
-## 👩‍💻 Author
-
-**Your Name** · Student project
+Open http://localhost:5173
+</details>
